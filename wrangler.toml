@@ -1,0 +1,14 @@
+name = "inithin"
+account_id = "18e5368062401fb1693bc1e99e6e8baf"
+compatibility_date = "2026-12-13"
+
+[[routes]]
+pattern = "inithin.space"
+custom_domain = true
+
+[[routes]]
+pattern = "www.inithin.space"
+custom_domain = true
+
+[assets]
+directory = "./out"
