@@ -24,7 +24,6 @@ type Hud = {
   score: number;
   highScore: number;
   lines: number;
-  level: number;
   phase: Game["phase"];
   soundOn: boolean;
 };
@@ -39,7 +38,6 @@ export default function TetrisGame({ fontClass, fontFamily }: Props) {
     score: 0,
     highScore: 0,
     lines: 0,
-    level: 1,
     phase: "start",
     soundOn: false,
   });
@@ -57,7 +55,6 @@ export default function TetrisGame({ fontClass, fontFamily }: Props) {
       score: 0,
       highScore: gameRef.current.highScore,
       lines: 0,
-      level: 1,
       phase: "start",
       soundOn: false,
     });
@@ -109,7 +106,6 @@ export default function TetrisGame({ fontClass, fontFamily }: Props) {
           prev.score === game.score &&
           prev.highScore === game.highScore &&
           prev.lines === game.lines &&
-          prev.level === game.level &&
           prev.phase === game.phase &&
           prev.soundOn === game.soundOn
         ) {
@@ -119,7 +115,6 @@ export default function TetrisGame({ fontClass, fontFamily }: Props) {
           score: game.score,
           highScore: game.highScore,
           lines: game.lines,
-          level: game.level,
           phase: game.phase,
           soundOn: game.soundOn,
         };
@@ -292,8 +287,8 @@ export default function TetrisGame({ fontClass, fontFamily }: Props) {
             <span className="value">{hud.highScore}</span>
           </div>
           <div>
-            <span className="label">LVL</span>
-            <span className="value">{hud.level}</span>
+            <span className="label">LINES</span>
+            <span className="value">{hud.lines}</span>
           </div>
         </div>
       </header>

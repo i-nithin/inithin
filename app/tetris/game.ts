@@ -20,7 +20,6 @@ export type Game = {
   bag: PieceId[];
   score: number;
   lines: number;
-  level: number;
   highScore: number;
   phase: Phase;
   fallMs: number;
@@ -239,7 +238,7 @@ const PIECE_IDS: PieceId[] = ["I", "O", "T", "S", "Z", "J", "L"];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
-type Sfx = "move" | "rotate" | "drop" | "lock" | "clear" | "over" | "level";
+type Sfx = "move" | "rotate" | "drop" | "lock" | "clear" | "over";
 
 let audioCtx: AudioContext | null = null;
 
@@ -270,7 +269,6 @@ export function playSfx(game: Game, kind: Sfx) {
     lock: { freq: 180, dur: 0.06, type: "square", vol: 0.05 },
     clear: { freq: 440, dur: 0.14, type: "square", vol: 0.07 },
     over: { freq: 110, dur: 0.35, type: "sawtooth", vol: 0.06 },
-    level: { freq: 523, dur: 0.12, type: "square", vol: 0.06 },
   };
 
   const tone = tones[kind];
@@ -280,8 +278,6 @@ export function playSfx(game: Game, kind: Sfx) {
     osc.frequency.linearRampToValueAtTime(tone.freq * 1.5, now + tone.dur);
   } else if (kind === "over") {
     osc.frequency.linearRampToValueAtTime(60, now + tone.dur);
-  } else if (kind === "level") {
-    osc.frequency.linearRampToValueAtTime(tone.freq * 1.25, now + tone.dur);
   }
 
   gain.gain.setValueAtTime(tone.vol, now);
@@ -389,15 +385,14 @@ function applyClears(game: Game, rows: number[]) {
   game.flashRows = [];
   game.flashMs = 0;
 
-  const prevLevel = game.level;
   game.lines += missing;
-  game.score += LINE_SCORES[missing] * game.level;
-  game.level = Math.floor(game.lines / 10) + 1;
+  // Continuous score scale with total lines (no discrete levels).
+  const scoreScale = 1 + game.lines / 20;
+  game.score += Math.round(LINE_SCORES[missing] * scoreScale);
   if (game.score > game.highScore) {
     game.highScore = game.score;
     saveHighScore(game.highScore);
   }
-  if (game.level > prevLevel) playSfx(game, "level");
 
   spawnNext(game);
 }
@@ -422,10 +417,13 @@ function endGame(game: Game) {
   playSfx(game, "over");
 }
 
-function gravityMs(level: number): number {
-  const table = [800, 720, 630, 550, 470, 380, 300, 220, 160, 120, 100, 80, 70, 60, 50];
-  const idx = Math.min(level - 1, table.length - 1);
-  return table[Math.max(0, idx)];
+/** Smooth fall interval from lines cleared: 800ms → 50ms (endless ramp). */
+function gravityMs(lines: number): number {
+  const start = 800;
+  const floor = 50;
+  const span = 100;
+  const t = Math.min(1, Math.max(0, lines) / span);
+  return Math.round(start + (floor - start) * t);
 }
 
 export function createGame(reducedMotion = false): Game {
@@ -440,7 +438,6 @@ export function createGame(reducedMotion = false): Game {
     bag,
     score: 0,
     lines: 0,
-    level: 1,
     highScore: loadHighScore(),
     phase: "start",
     fallMs: 0,
@@ -463,7 +460,6 @@ export function startGame(game: Game) {
   game.bag = bag;
   game.score = 0;
   game.lines = 0;
-  game.level = 1;
   game.highScore = Math.max(game.highScore, loadHighScore());
   game.phase = "play";
   game.fallMs = 0;
@@ -566,7 +562,7 @@ export function update(game: Game, dtMs: number) {
 
   if (!game.active) return;
 
-  const interval = game.softDrop ? Math.min(50, gravityMs(game.level) / 12) : gravityMs(game.level);
+  const interval = game.softDrop ? Math.min(50, gravityMs(game.lines) / 12) : gravityMs(game.lines);
   game.fallMs += dtMs;
   while (game.fallMs >= interval) {
     game.fallMs -= interval;
@@ -756,7 +752,6 @@ export function draw(
     ["SCORE", String(game.score)],
     ["HIGH", String(game.highScore)],
     ["LINES", String(game.lines)],
-    ["LEVEL", String(game.level)],
   ];
   for (const [label, value] of rows) {
     ctx.fillStyle = "#ffe400";
