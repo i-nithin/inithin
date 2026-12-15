@@ -1,0 +1,243 @@
+.cabinet {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  background: #05050a;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  padding:
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.cabinet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(124, 255, 107, 0.08), transparent 55%),
+    radial-gradient(ellipse at 80% 100%, rgba(92, 200, 255, 0.07), transparent 45%),
+    linear-gradient(180deg, #0a0714 0%, #05050a 100%);
+}
+
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.14;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.18),
+    rgba(255, 255, 255, 0.18) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage::after {
+    opacity: 0.05;
+  }
+}
+
+.hud {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: clamp(8px, 1.8vh, 16px) 16px 6px;
+}
+
+.hud .title {
+  margin: 0;
+  color: #ffe45c;
+  font-size: clamp(10px, 2.6vw, 14px);
+  letter-spacing: 0.18em;
+  font-weight: 400;
+  text-align: center;
+}
+
+.meters {
+  display: flex;
+  gap: clamp(24px, 8vw, 56px);
+  align-items: flex-end;
+}
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 72px;
+}
+
+.hud .label {
+  color: #9aa4c7;
+  font-size: clamp(8px, 2vw, 11px);
+  letter-spacing: 0.2em;
+}
+
+.hud .value {
+  margin-top: 4px;
+  color: #fff;
+  font-size: clamp(16px, 4.2vw, 28px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  margin: 2px 0 0;
+  max-width: 36rem;
+  min-height: 2.9em;
+  color: #7a84a8;
+  font-size: clamp(7px, 1.8vw, 10px);
+  letter-spacing: 0.06em;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage canvas {
+  display: block;
+  background: #071018;
+  touch-action: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  outline: none;
+}
+
+.stage canvas:focus-visible {
+  box-shadow: 0 0 0 3px #ffe45c;
+}
+
+.dpad {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  grid-template-columns: repeat(3, clamp(56px, 16vw, 76px));
+  gap: 8px;
+}
+
+.dpad button,
+.sound,
+.reset {
+  appearance: none;
+  border: 3px solid #ffe45c;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #ffe45c;
+  font-family: inherit;
+  font-size: clamp(12px, 3.4vw, 18px);
+  line-height: 1;
+  padding: 0;
+  touch-action: none;
+}
+
+.dpad button {
+  height: clamp(48px, 13vw, 68px);
+}
+
+.dpad button:active,
+.sound:active,
+.reset:active {
+  background: #ffe45c;
+  color: #000;
+}
+
+.dpad .left,
+.dpad .right,
+.dpad .action {
+  grid-row: 1;
+}
+
+.sound,
+.reset {
+  position: absolute;
+  z-index: 3;
+  top: max(10px, env(safe-area-inset-top));
+  height: 34px;
+  padding: 0 10px;
+  font-size: clamp(8px, 2vw, 10px);
+  letter-spacing: 0.08em;
+}
+
+.sound {
+  left: max(10px, env(safe-area-inset-left));
+}
+
+.reset {
+  right: max(10px, env(safe-area-inset-right));
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .dpad {
+    display: grid;
+  }
+
+  .stage {
+    padding-bottom: calc(clamp(48px, 13vw, 68px) + 22px);
+  }
+}
+
+@media (max-width: 360px) {
+  .hud .title {
+    letter-spacing: 0.12em;
+  }
+
+  .hint {
+    padding: 0 8px;
+  }
+
+  .dpad {
+    grid-template-columns: repeat(3, clamp(52px, 22vw, 68px));
+  }
+}
+
+@media (max-height: 520px) and (max-width: 900px),
+  (max-height: 520px) and (pointer: coarse) {
+  .stage {
+    padding-bottom: 0;
+    padding-right: calc(3 * clamp(44px, 12vw, 60px) + 16px);
+  }
+
+  .dpad {
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    transform: none;
+    grid-template-columns: repeat(3, clamp(44px, 11vw, 58px));
+  }
+
+  .dpad button {
+    height: clamp(44px, 11vw, 58px);
+  }
+}
