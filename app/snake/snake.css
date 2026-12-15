@@ -1,0 +1,284 @@
+.cabinet {
+  --snake-bg: #000000;
+  --snake-green: #39ff14;
+  --snake-dim: #1a331a;
+  --snake-text: #d7ffd0;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  background:
+    radial-gradient(ellipse at center, #0a160a 0%, var(--snake-bg) 68%),
+    var(--snake-bg);
+  color: var(--snake-text);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  padding:
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.14;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(57, 255, 20, 0.18),
+    rgba(57, 255, 20, 0.18) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.hud {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: clamp(8px, 1.8vh, 18px) 16px 6px;
+}
+
+.hud .title {
+  margin: 0;
+  color: var(--snake-green);
+  font-size: clamp(12px, 3.2vw, 18px);
+  letter-spacing: 0.28em;
+  font-weight: 400;
+  text-indent: 0.28em;
+}
+
+.scores {
+  display: flex;
+  gap: clamp(24px, 8vw, 56px);
+  align-items: flex-start;
+}
+
+.score-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.5em;
+}
+
+.hud .label {
+  color: var(--snake-green);
+  font-size: clamp(8px, 2vw, 11px);
+  letter-spacing: 0.22em;
+}
+
+.hud .value {
+  margin-top: 6px;
+  color: #fff;
+  font-size: clamp(16px, 4.2vw, 28px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  margin: 0;
+  color: var(--snake-dim);
+  font-size: clamp(7px, 1.8vw, 10px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.sound {
+  appearance: none;
+  border: 2px solid var(--snake-green);
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--snake-green);
+  font: inherit;
+  font-size: clamp(7px, 1.8vw, 10px);
+  letter-spacing: 0.14em;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.sound[aria-pressed="true"] {
+  background: var(--snake-green);
+  color: #000;
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+}
+
+.stage canvas {
+  display: block;
+  background: #050805;
+  touch-action: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  outline: none;
+}
+
+.stage canvas:focus-visible {
+  outline: 2px solid var(--snake-green);
+  outline-offset: 4px;
+}
+
+.controls {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 4px 16px 10px;
+}
+
+.hint {
+  margin: 0;
+  max-width: 36rem;
+  text-align: center;
+  color: #7fbf78;
+  font-size: clamp(6px, 1.7vw, 9px);
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+}
+
+.dpad {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  grid-template-columns: repeat(3, clamp(48px, 13vw, 68px));
+  grid-template-rows: repeat(3, clamp(48px, 13vw, 68px));
+  gap: 6px;
+}
+
+.dpad button {
+  appearance: none;
+  border: 3px solid var(--snake-green);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.78);
+  color: var(--snake-green);
+  font-family: system-ui, sans-serif;
+  font-size: clamp(16px, 4vw, 22px);
+  line-height: 1;
+  padding: 0;
+  touch-action: none;
+}
+
+.dpad button:active {
+  background: var(--snake-green);
+  color: #000;
+}
+
+.dpad .up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dpad .left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dpad .right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.dpad .down {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .dpad {
+    display: grid;
+  }
+
+  .stage {
+    padding-bottom: calc(3 * clamp(48px, 13vw, 68px) + 22px);
+  }
+
+  /* D-pad is the visible control affordance on touch; hide the wrapping hint. */
+  .controls {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .hint {
+    font-size: 6px;
+    padding: 0 4px;
+  }
+
+  .dpad {
+    grid-template-columns: repeat(3, clamp(44px, 14vw, 56px));
+    grid-template-rows: repeat(3, clamp(44px, 14vw, 56px));
+  }
+}
+
+@media (max-height: 520px) and (max-width: 900px),
+  (max-height: 520px) and (pointer: coarse) {
+  .stage {
+    padding-bottom: 0;
+    padding-right: calc(3 * clamp(44px, 12vw, 60px) + 16px);
+  }
+
+  .controls {
+    left: 0;
+    right: calc(3 * clamp(44px, 12vw, 60px) + 16px);
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .dpad {
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    transform: none;
+    grid-template-columns: repeat(3, clamp(44px, 11vw, 58px));
+    grid-template-rows: repeat(3, clamp(44px, 11vw, 58px));
+  }
+}
+
+@media (max-height: 640px) and (max-width: 900px) {
+  .hud {
+    gap: 4px;
+    padding-top: 6px;
+    padding-bottom: 2px;
+  }
+
+  .hud .value {
+    font-size: clamp(14px, 3.6vw, 22px);
+  }
+
+  .status {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage::after {
+    opacity: 0.06;
+  }
+}
