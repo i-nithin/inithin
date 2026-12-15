@@ -13,50 +13,12 @@
 html,
 body {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   background: var(--bg);
   color: var(--text);
-  overflow: hidden;
 }
 
 body {
   min-height: 100vh;
   min-height: 100dvh;
-}
-
-main {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  padding:
-    max(16px, env(safe-area-inset-top))
-    max(20px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom))
-    max(20px, env(safe-area-inset-left));
-  gap: clamp(12px, 2.6vh, 32px);
-  overflow: hidden;
-}
-
-img {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: min(62vw, 400px);
-  max-height: min(42vh, 260px);
-  max-height: min(42dvh, 260px);
-  object-fit: contain;
-}
-
-.quote {
-  max-width: 100%;
-  font-family: var(--font-quote), "Iowan Old Style", Palatino, "Palatino Linotype", serif;
-  font-size: min(2.35rem, 6.5vw);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
-  text-align: center;
 }
