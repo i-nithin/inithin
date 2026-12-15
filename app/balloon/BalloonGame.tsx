@@ -27,7 +27,6 @@ type Hud = {
   score: number;
   highScore: number;
   lives: number;
-  timeLeft: number;
   combo: number;
   phase: Game["phase"];
   soundEnabled: boolean;
@@ -140,7 +139,6 @@ export default function BalloonGame({ fontClass, fontFamily }: Props) {
     score: 0,
     highScore: 0,
     lives: 3,
-    timeLeft: 60,
     combo: 0,
     phase: "start",
     soundEnabled: false,
@@ -248,7 +246,6 @@ export default function BalloonGame({ fontClass, fontFamily }: Props) {
           score: game.score,
           highScore: game.highScore,
           lives: game.lives,
-          timeLeft: Math.ceil(game.timeLeft),
           combo: game.combo,
           phase: game.phase,
           soundEnabled: game.soundEnabled,
@@ -256,7 +253,6 @@ export default function BalloonGame({ fontClass, fontFamily }: Props) {
         return prev.score === next.score &&
           prev.highScore === next.highScore &&
           prev.lives === next.lives &&
-          prev.timeLeft === next.timeLeft &&
           prev.combo === next.combo &&
           prev.phase === next.phase &&
           prev.soundEnabled === next.soundEnabled
@@ -427,10 +423,6 @@ export default function BalloonGame({ fontClass, fontFamily }: Props) {
           <div className="meter">
             <span className="label">BEST</span>
             <span className="value">{hud.highScore}</span>
-          </div>
-          <div className="meter">
-            <span className="label">TIME</span>
-            <span className="value">{hud.timeLeft}</span>
           </div>
         </div>
         <div className="lives" aria-label={`${hud.lives} lives remaining`}>

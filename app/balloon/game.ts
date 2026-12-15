@@ -45,7 +45,6 @@ export type Game = {
   lives: number;
   combo: number;
   comboTimer: number;
-  timeLeft: number;
   spawnTimer: number;
   nextId: number;
   balloons: Balloon[];
@@ -61,7 +60,6 @@ export type Game = {
 };
 
 const STORAGE_KEY = "inithin-balloon-high";
-export const ROUND_SECONDS = 60;
 export const MAX_LIVES = 3;
 export const LOGICAL_W = 160;
 export const LOGICAL_H = 240;
@@ -115,7 +113,6 @@ export function createGame(reducedMotion = false): Game {
     lives: MAX_LIVES,
     combo: 0,
     comboTimer: 0,
-    timeLeft: ROUND_SECONDS,
     spawnTimer: 0.4,
     nextId: 1,
     balloons: [],
@@ -138,7 +135,6 @@ export function resetRound(game: Game): void {
   game.lives = MAX_LIVES;
   game.combo = 0;
   game.comboTimer = 0;
-  game.timeLeft = ROUND_SECONDS;
   game.spawnTimer = 0.35;
   game.balloons = [];
   game.particles = [];
@@ -341,13 +337,6 @@ export function update(game: Game, dt: number, playSfx?: AudioSink): void {
   game.balloons = game.balloons.filter((balloon) => !(balloon.popped && balloon.popAge > 0.18));
 
   if (game.phase !== "play") return;
-
-  game.timeLeft -= step;
-  if (game.timeLeft <= 0) {
-    game.timeLeft = 0;
-    endGame(game, playSfx);
-    return;
-  }
 
   if (game.comboTimer > 0) {
     game.comboTimer -= step;
