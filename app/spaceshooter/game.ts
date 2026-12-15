@@ -46,7 +46,8 @@ export type Game = {
   score: number;
   highScore: number;
   lives: number;
-  wave: number;
+  playTime: number;
+  spawnIn: number;
   player: Rect & { fireWait: number; iframes: number };
   bullets: Bullet[];
   enemies: Enemy[];
@@ -79,6 +80,10 @@ const PLAYER_W = 14;
 const PLAYER_H = 12;
 const BULLET_W = 2;
 const BULLET_H = 6;
+const FORM_COLS = 8;
+const FORM_GAP_X = 22;
+const FORM_GAP_Y = 18;
+const MAX_ENEMIES = 28;
 
 const ENEMY: Record<
   EnemyKind,
@@ -134,7 +139,8 @@ export function createGame(reducedMotion = false): Game {
     score: 0,
     highScore: loadHighScore(),
     lives: 3,
-    wave: 1,
+    playTime: 0,
+    spawnIn: 0.6,
     player: {
       x: (VIEW_W - PLAYER_W) / 2,
       y: VIEW_H - 28,
@@ -151,7 +157,7 @@ export function createGame(reducedMotion = false): Game {
       x: 0,
       y: 28,
       dir: 1,
-      speed: 18,
+      speed: 14,
       drop: 0,
       beat: 0,
     },
@@ -226,54 +232,129 @@ function playTone(
   }
 }
 
-function kindForCell(row: number, wave: number): EnemyKind {
-  if (row === 0) return wave >= 3 ? "boss" : "raider";
-  if (row <= 1) return "raider";
+/** Smooth 0→∞ ramp from endless play time (seconds). */
+function ramp(game: Game) {
+  return game.playTime;
+}
+
+function pickKind(playTime: number, row: number): EnemyKind {
+  const roll = Math.random();
+  if (playTime > 55 && row === 0 && roll < 0.28) return "boss";
+  if (playTime > 25 && row <= 1 && roll < 0.45) return "raider";
+  if (playTime > 12 && roll < 0.28) return "raider";
   return "scout";
 }
 
-export function spawnWave(game: Game) {
-  const cols = 8;
-  const rows = Math.min(5, 3 + Math.floor((game.wave - 1) / 2));
-  const gapX = 22;
-  const gapY = 18;
-  const totalW = cols * gapX;
-  const startX = Math.floor((game.width - totalW) / 2) + 4;
+function formOriginX(game: Game) {
+  const totalW = FORM_COLS * FORM_GAP_X;
+  return Math.floor((game.width - totalW) / 2) + 4;
+}
+
+function makeEnemy(game: Game, col: number, row: number, x: number, y: number): Enemy {
+  const kind = pickKind(game.playTime, row);
+  const spec = ENEMY[kind];
+  const bonus = Math.floor(ramp(game) / 20);
+  return {
+    kind,
+    hp: spec.hp + Math.floor(ramp(game) / 50),
+    score: spec.score + bonus * 5,
+    col,
+    row,
+    flash: 0,
+    x,
+    y,
+    w: spec.w,
+    h: spec.h,
+  };
+}
+
+function seedFormation(game: Game) {
+  const startX = formOriginX(game);
   game.enemies = [];
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < cols; col += 1) {
-      const kind = kindForCell(row, game.wave);
-      const spec = ENEMY[kind];
-      game.enemies.push({
-        kind,
-        hp: spec.hp + Math.floor((game.wave - 1) / 4),
-        score: spec.score + (game.wave - 1) * 5,
-        col,
-        row,
-        flash: 0,
-        x: startX + col * gapX,
-        y: 36 + row * gapY,
-        w: spec.w,
-        h: spec.h,
-      });
+  for (let row = 0; row < 3; row += 1) {
+    for (let col = 0; col < FORM_COLS; col += 1) {
+      game.enemies.push(
+        makeEnemy(game, col, row, startX + col * FORM_GAP_X, 36 + row * FORM_GAP_Y),
+      );
     }
   }
   game.formation = {
     x: 0,
     y: 0,
     dir: 1,
-    speed: 12 + game.wave * 2.8,
+    speed: 14,
     drop: 0,
     beat: 0,
   };
-  game.bullets = game.bullets.filter((bullet) => bullet.friendly);
+  game.spawnIn = 0.8;
+}
+
+function syncFormationSpeed(game: Game) {
+  game.formation.speed = 14 + Math.min(36, ramp(game) * 0.32);
+}
+
+function spawnDelay(game: Game) {
+  return Math.max(0.28, 1.15 - ramp(game) * 0.018);
+}
+
+function maybeSpawn(game: Game, dt: number) {
+  game.spawnIn -= dt;
+  if (game.spawnIn > 0) return;
+
+  if (game.enemies.length === 0) {
+    seedFormation(game);
+    syncFormationSpeed(game);
+    game.spawnIn = spawnDelay(game);
+    return;
+  }
+
+  if (game.enemies.length >= MAX_ENEMIES) {
+    game.spawnIn = spawnDelay(game);
+    return;
+  }
+
+  const startX = formOriginX(game);
+  const occupied = new Set(game.enemies.map((enemy) => `${enemy.col}:${enemy.row}`));
+  const slots: Array<{ col: number; row: number }> = [];
+  for (let row = 0; row < 4; row += 1) {
+    for (let col = 0; col < FORM_COLS; col += 1) {
+      if (!occupied.has(`${col}:${row}`)) slots.push({ col, row });
+    }
+  }
+
+  if (slots.length === 0) {
+    game.spawnIn = spawnDelay(game);
+    return;
+  }
+
+  const sample = game.enemies[0];
+  const drift = sample.x - (startX + sample.col * FORM_GAP_X);
+
+  const batch = Math.min(2 + Math.floor(ramp(game) / 40), slots.length, 4);
+  for (let i = 0; i < batch; i += 1) {
+    const index = Math.floor(Math.random() * slots.length);
+    const slot = slots.splice(index, 1)[0];
+    const peer = game.enemies.find((enemy) => enemy.col === slot.col);
+    const x = peer ? peer.x : startX + slot.col * FORM_GAP_X + drift;
+    const y = 24 + slot.row * FORM_GAP_Y;
+    const blocked = game.enemies.some((enemy) =>
+      overlaps(
+        { x, y, w: 14, h: 12 },
+        { x: enemy.x, y: enemy.y, w: enemy.w, h: enemy.h },
+      ),
+    );
+    if (blocked) continue;
+    game.enemies.push(makeEnemy(game, slot.col, slot.row, x, y));
+  }
+
+  game.spawnIn = spawnDelay(game);
 }
 
 export function beginGame(game: Game) {
   game.phase = "play";
   game.score = 0;
   game.lives = 3;
-  game.wave = 1;
+  game.playTime = 0;
   game.bullets = [];
   game.particles = [];
   game.shake = 0;
@@ -283,7 +364,7 @@ export function beginGame(game: Game) {
   game.player.fireWait = 0;
   game.player.iframes = 0;
   game.spawnGate = true;
-  spawnWave(game);
+  seedFormation(game);
   playTone(game, 220, 0.08, "square", 0.03);
   playTone(game, 330, 0.1, "square", 0.03);
 }
@@ -299,7 +380,7 @@ export function togglePause(game: Game) {
 function firePlayer(game: Game) {
   if (game.player.fireWait > 0) return;
   const already = game.bullets.some((bullet) => bullet.friendly);
-  if (already && game.wave < 4) return;
+  if (already && ramp(game) < 40) return;
   game.bullets.push({
     x: game.player.x + game.player.w / 2 - BULLET_W / 2,
     y: game.player.y - BULLET_H,
@@ -340,8 +421,7 @@ function hurtPlayer(game: Game) {
 }
 
 function enemyFireChance(game: Game) {
-  const base = 0.18 + game.wave * 0.07;
-  return Math.min(1.2, base);
+  return Math.min(1.15, 0.18 + ramp(game) * 0.01);
 }
 
 function maybeEnemyFire(game: Game, dt: number) {
@@ -361,19 +441,22 @@ function maybeEnemyFire(game: Game, dt: number) {
     y: shooter.y + shooter.h,
     w: BULLET_W,
     h: BULLET_H,
-    vy: 90 + game.wave * 8,
+    vy: 90 + Math.min(90, ramp(game) * 1.1),
     friendly: false,
   });
 }
 
 function advanceFormation(game: Game, dt: number) {
   const form = game.formation;
+  syncFormationSpeed(game);
   if (form.drop > 0) {
     const stepY = Math.min(form.drop, 48 * dt);
     for (const enemy of game.enemies) enemy.y += stepY;
     form.drop -= stepY;
     return;
   }
+
+  if (game.enemies.length === 0) return;
 
   form.beat += dt;
   const march = form.speed * (0.85 + Math.sin(form.beat * 6) * 0.08);
@@ -389,7 +472,7 @@ function advanceFormation(game: Game, dt: number) {
 
   if (minX < 6 || maxX > game.width - 6) {
     form.dir = form.dir === 1 ? -1 : 1;
-    form.drop = 10 + Math.min(8, game.wave);
+    form.drop = 8 + Math.min(10, ramp(game) * 0.08);
     for (const enemy of game.enemies) {
       enemy.x = clamp(enemy.x, 6, game.width - enemy.w - 6);
     }
@@ -431,6 +514,8 @@ export function update(game: Game, dt: number) {
 
   if (game.phase !== "play") return;
 
+  game.playTime += dt;
+
   const left = game.keys.left || game.touch.left;
   const right = game.keys.right || game.touch.right;
   const fire = game.keys.fire || game.touch.fire;
@@ -444,6 +529,7 @@ export function update(game: Game, dt: number) {
   if (game.player.iframes > 0) game.player.iframes -= dt;
   if (fire) firePlayer(game);
 
+  maybeSpawn(game, dt);
   advanceFormation(game, dt);
   if (game.phase !== "play") return;
   maybeEnemyFire(game, dt);
@@ -503,13 +589,6 @@ export function update(game: Game, dt: number) {
   game.bullets = game.bullets.filter(
     (bullet) => bullet.y + bullet.h > -8 && bullet.y < game.height + 8,
   );
-
-  if (game.phase === "play" && game.enemies.length === 0) {
-    game.wave += 1;
-    spawnWave(game);
-    playTone(game, 520, 0.08, "square", 0.03);
-    playTone(game, 780, 0.1, "square", 0.03);
-  }
 }
 
 function drawShip(
@@ -613,14 +692,13 @@ export function draw(
   fillText(
     ctx,
     `HI ${String(game.highScore).padStart(6, "0")}`,
-    game.width / 2,
+    game.width - 6,
     5,
     8,
     "#ffd24a",
     fontFamily,
-    "center",
+    "right",
   );
-  fillText(ctx, `W${game.wave}`, game.width - 6, 5, 8, "#7cff6b", fontFamily, "right");
 
   if (game.phase === "play" || game.phase === "paused" || game.phase === "over") {
     for (const enemy of game.enemies) drawEnemy(ctx, enemy, game.time);

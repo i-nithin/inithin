@@ -22,7 +22,6 @@ type Hud = {
   score: number;
   highScore: number;
   lives: number;
-  wave: number;
   phase: Game["phase"];
   muted: boolean;
 };
@@ -37,7 +36,6 @@ export default function SpaceShooterGame({ fontClass, fontFamily }: Props) {
     score: 0,
     highScore: 0,
     lives: 3,
-    wave: 1,
     phase: "start",
     muted: true,
   });
@@ -53,7 +51,6 @@ export default function SpaceShooterGame({ fontClass, fontFamily }: Props) {
       score: 0,
       highScore: gameRef.current.highScore,
       lives: 3,
-      wave: 1,
       phase: "start",
       muted: true,
     });
@@ -129,7 +126,6 @@ export default function SpaceShooterGame({ fontClass, fontFamily }: Props) {
           prev.score === game.score &&
           prev.highScore === game.highScore &&
           prev.lives === game.lives &&
-          prev.wave === game.wave &&
           prev.phase === game.phase &&
           prev.muted === game.muted
         ) {
@@ -139,7 +135,6 @@ export default function SpaceShooterGame({ fontClass, fontFamily }: Props) {
           score: game.score,
           highScore: game.highScore,
           lives: game.lives,
-          wave: game.wave,
           phase: game.phase,
           muted: game.muted,
         };
@@ -264,8 +259,6 @@ export default function SpaceShooterGame({ fontClass, fontFamily }: Props) {
           Score {hud.score}
           {" · "}
           High {hud.highScore}
-          {" · "}
-          Wave {hud.wave}
         </p>
         <div className="meta">
           <span className="lives" aria-label={`${hud.lives} lives`}>
